@@ -26,11 +26,12 @@ func TestReadQuestion(t *testing.T) {
 func TestWriteQuestion(t *testing.T) {
 	want := mockEncodeQuestion("example.com", A, IN)
 
-	q := Question{[]string{"example", "com"}, A, IN}
+	q := Question{FromDomain("example.com"), A, IN}
 
 	var buf bytes.Buffer
-	_, err := q.WriteTo(&buf)
+	written, err := q.WriteTo(&buf)
 	require.NoError(t, err)
+	require.Equal(t, buf.Len(), int(written))
 
 	if !slices.Equal(want, buf.Bytes()) {
 		t.Errorf("expected %v; got %v", want, buf.Bytes())
