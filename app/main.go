@@ -45,22 +45,42 @@ func main() {
 		fmt.Printf("Received: %s\n", query)
 
 		// Respond to message
-		answers, err := lookup(query.Questions)
-		if err != nil {
-			fmt.Println("Error resolving answers:", err)
-		}
+		var response *dns.Message
+		if query.Flags.OperationCode == 0 {
+			answers, err := lookup(query.Questions)
+			if err != nil {
+				fmt.Println("Error resolving answers:", err)
+			}
 
-		response := dns.Message{
-			Header: dns.Header{Id: query.Id,
-				Flags: dns.HeaderFlags{
-					QueryResponse: true,
+			response = &dns.Message{
+				Header: dns.Header{Id: query.Id,
+					Flags: dns.HeaderFlags{
+						QueryResponse:    true,
+						OperationCode:    query.Flags.OperationCode,
+						RecursionDesired: query.Flags.RecursionDesired,
+						ResponseCode:     0,
+					},
+					QuestionCount: query.QuestionCount,
 				},
-				QuestionCount: query.QuestionCount,
-			},
-			Questions: query.Questions,
-			Answers:   answers,
+				Questions: query.Questions,
+				Answers:   answers,
+			}
+			fmt.Printf("Sending: %s\n", response)
+		} else {
+			response = &dns.Message{
+				Header: dns.Header{Id: query.Id,
+					Flags: dns.HeaderFlags{
+						QueryResponse:    true,
+						OperationCode:    query.Flags.OperationCode,
+						RecursionDesired: query.Flags.RecursionDesired,
+						ResponseCode:     4,
+					},
+					QuestionCount: query.QuestionCount,
+				},
+				Questions: query.Questions,
+			}
+			fmt.Printf("Not implemented: %s\n", response)
 		}
-		fmt.Printf("Sending: %s\n", response)
 
 		resBytes, err := response.Encode()
 
