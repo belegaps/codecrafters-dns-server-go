@@ -1,0 +1,71 @@
+package dns
+
+import (
+	"encoding/binary"
+	"io"
+)
+
+type Type uint16
+
+const (
+	A Type = iota + 1
+	NS
+	MD
+	MF
+	CNAME
+	SOA
+	MB
+	MG
+	MR
+	NULL
+	WKS
+	PTR
+	HINFO
+	MINFO
+	MX
+	TXT
+)
+
+type Class uint16
+
+const (
+	IN Class = iota + 1
+	CS
+	CH
+	HS
+)
+
+type Question struct {
+	Labels []string
+	Type   Type
+	Class  Class
+}
+
+func ReadQuestion(r io.Reader) (q Question, err error) {
+	var length byte
+	err = binary.Read(r, binary.BigEndian, &length)
+	if err != nil {
+		return
+	}
+
+	for length > 0 {
+		label := make([]byte, length)
+		_, err = r.Read(label)
+		if err != nil {
+			return
+		}
+
+		q.Labels = append(q.Labels, string(label))
+
+		err = binary.Read(r, binary.BigEndian, &length)
+		if err != nil {
+			return
+		}
+	}
+
+	err = binary.Read(r, binary.BigEndian, &q.Type)
+	if err == nil {
+		err = binary.Read(r, binary.BigEndian, &q.Class)
+	}
+	return
+}
