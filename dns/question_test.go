@@ -38,13 +38,17 @@ func TestWriteQuestion(t *testing.T) {
 }
 
 func mockEncodeQuestion(name string, qtype Type, qclass Class) []byte {
+	if !strings.HasSuffix(name, ".") {
+		name += "."
+	}
+
 	var buf bytes.Buffer
 	for _, label := range strings.Split(name, ".") {
 		lb := []byte(label)
 		_ = binary.Write(&buf, binary.BigEndian, byte(len(lb)))
 		buf.Write(lb)
 	}
-	_ = binary.Write(&buf, binary.BigEndian, byte(0))
+
 	_ = binary.Write(&buf, binary.BigEndian, qtype)
 	_ = binary.Write(&buf, binary.BigEndian, qclass)
 	return buf.Bytes()

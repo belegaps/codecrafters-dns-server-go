@@ -40,31 +40,15 @@ const (
 var _ = []Class{IN, CS, CH, HS}
 
 type Question struct {
-	Labels []string
+	Labels LabelSequence
 	Type   Type
 	Class  Class
 }
 
 func ReadQuestion(r io.Reader) (q Question, err error) {
-	var length byte
-	err = binary.Read(r, binary.BigEndian, &length)
+	q.Labels, err = ReadLabelSequence(r)
 	if err != nil {
 		return
-	}
-
-	for length > 0 {
-		label := make([]byte, length)
-		_, err = r.Read(label)
-		if err != nil {
-			return
-		}
-
-		q.Labels = append(q.Labels, string(label))
-
-		err = binary.Read(r, binary.BigEndian, &length)
-		if err != nil {
-			return
-		}
 	}
 
 	err = binary.Read(r, binary.BigEndian, &q.Type)

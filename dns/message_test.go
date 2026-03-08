@@ -45,12 +45,12 @@ func TestEmptyMessage(t *testing.T) {
 func TestReadingQuestions(t *testing.T) {
 	want := []Question{
 		{
-			Labels: []string{"example", "com"},
+			Labels: LabelSequence{"example", "com", ""},
 			Type:   A,
 			Class:  IN,
 		},
 		{
-			Labels: []string{"cv", "example", "com"},
+			Labels: LabelSequence{"cv", "example", "com", ""},
 			Type:   A,
 			Class:  IN,
 		},
