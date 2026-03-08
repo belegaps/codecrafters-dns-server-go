@@ -59,10 +59,6 @@ type Header struct {
 	AdditionalRecordCount uint16
 }
 
-func DecodeHeader(buf []byte) (m Header, err error) {
-	return ReadHeader(bytes.NewReader(buf))
-}
-
 func ReadHeader(b io.Reader) (m Header, err error) {
 	var flags uint16
 	fields := []*uint16{
@@ -104,6 +100,16 @@ func (h Header) Encode() ([]byte, error) {
 		err = binary.Write(&buffer, binary.BigEndian, h.AdditionalRecordCount)
 	}
 	return buffer.Bytes(), err
+}
+
+func (h Header) WriteTo(w io.Writer) (num int64, err error) {
+	b, err := h.Encode()
+	if err != nil {
+		return 0, err
+	}
+
+	n, err := w.Write(b)
+	return int64(n), err
 }
 
 func (h Header) String() string {

@@ -29,7 +29,7 @@ func TestWriteQuestion(t *testing.T) {
 	q := Question{[]string{"example", "com"}, A, IN}
 
 	var buf bytes.Buffer
-	err := q.Write(&buf)
+	err := q.WriteTo(&buf)
 	require.NoError(t, err)
 
 	if !slices.Equal(want, buf.Bytes()) {

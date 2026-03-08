@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"bytes"
 	"io"
 )
 
@@ -27,4 +28,32 @@ func ReadMessage(buf io.Reader) (m *Message, err error) {
 	}
 
 	return m, err
+}
+
+func (m *Message) WriteTo(out io.Writer) (num int64, err error) {
+	written, err := m.Header.WriteTo(out)
+	if err != nil {
+		return
+	}
+	num += int64(written)
+
+	for _, q := range m.Questions {
+		written, err = q.WriteTo(out)
+		if err != nil {
+			return
+		}
+		num += written
+	}
+	return
+}
+
+func (m *Message) Encode() ([]byte, error) {
+	var buf bytes.Buffer
+
+	_, err := m.WriteTo(&buf)
+	if err != nil {
+		return nil, err
+	}
+
+	return buf.Bytes(), nil
 }

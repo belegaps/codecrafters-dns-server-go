@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"net"
 
@@ -35,29 +36,29 @@ func main() {
 			break
 		}
 
-		query, err := dns.DecodeHeader(buf[:size])
+		var query *dns.Message
+		query, err = dns.ReadMessage(bytes.NewReader(buf[:size]))
 		if err != nil {
 			fmt.Println("Error decoding message:", err)
 			break
 		}
 		fmt.Printf("Received: %s\n", query)
 
-		// Create an empty response
-		header := dns.Header{
-			Id: query.Id,
-			Flags: dns.HeaderFlags{
-				QueryResponse: true,
+		// Respond to message
+		response := dns.Message{
+			Header: dns.Header{Id: query.Id,
+				Flags: dns.HeaderFlags{
+					QueryResponse: true,
+				},
+				QuestionCount: query.QuestionCount,
 			},
+			Questions: query.Questions,
 		}
-		fmt.Printf("Sending: %s\n", header)
+		fmt.Printf("Sending: %s\n", response)
 
-		response, err := header.Encode()
-		if err != nil {
-			fmt.Println("Error encoding header:", err)
-			break
-		}
+		resBytes, err := response.Encode()
 
-		_, err = udpConn.WriteToUDP(response, source)
+		_, err = udpConn.WriteToUDP(resBytes, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
 		}
