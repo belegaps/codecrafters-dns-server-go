@@ -45,6 +45,11 @@ func main() {
 		fmt.Printf("Received: %s\n", query)
 
 		// Respond to message
+		answers, err := lookup(query.Questions)
+		if err != nil {
+			fmt.Println("Error resolving answers:", err)
+		}
+
 		response := dns.Message{
 			Header: dns.Header{Id: query.Id,
 				Flags: dns.HeaderFlags{
@@ -53,6 +58,7 @@ func main() {
 				QuestionCount: query.QuestionCount,
 			},
 			Questions: query.Questions,
+			Answers:   answers,
 		}
 		fmt.Printf("Sending: %s\n", response)
 
@@ -63,4 +69,19 @@ func main() {
 			fmt.Println("Failed to send response:", err)
 		}
 	}
+}
+
+func lookup(questions []dns.Question) (answers []dns.ResourceRecord, err error) {
+	for _, q := range questions {
+		rr := dns.ResourceRecord{
+			Name:       q.Labels,
+			Type:       q.Type,
+			Class:      q.Class,
+			TimeToLive: 3600,
+			RData:      []byte{216, 150, 1, 1},
+		}
+
+		answers = append(answers, rr)
+	}
+	return answers, nil
 }

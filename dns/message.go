@@ -8,6 +8,7 @@ import (
 type Message struct {
 	Header
 	Questions []Question
+	Answers   []ResourceRecord
 }
 
 func ReadMessage(buf io.Reader) (m *Message, err error) {
@@ -31,11 +32,15 @@ func ReadMessage(buf io.Reader) (m *Message, err error) {
 }
 
 func (m *Message) WriteTo(out io.Writer) (num int64, err error) {
-	written, err := m.Header.WriteTo(out)
+	h := m.Header
+	h.QuestionCount = uint16(len(m.Questions))
+	h.AnswerRecordCount = uint16(len(m.Answers))
+
+	written, err := h.WriteTo(out)
 	if err != nil {
 		return
 	}
-	num += int64(written)
+	num += written
 
 	for _, q := range m.Questions {
 		written, err = q.WriteTo(out)
@@ -44,6 +49,15 @@ func (m *Message) WriteTo(out io.Writer) (num int64, err error) {
 		}
 		num += written
 	}
+
+	for _, a := range m.Answers {
+		written, err = a.WriteTo(out)
+		if err != nil {
+			return
+		}
+		num += written
+	}
+
 	return
 }
 
