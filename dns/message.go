@@ -8,13 +8,13 @@ import (
 )
 
 const (
-	queryResponse       uint16 = 0b000000000000001
-	operationCode              = 0b000000000011110
-	authoritativeAnswer        = 0b0000000000100000
-	truncation                 = 0b0000000001000000
-	recursionDesired           = 0b0000000010000000
-	recursionAvailable         = 0b0000000100000000
-	responseCode               = 0b1111000000000000
+	queryResponse       uint16 = 0b1000000000000000
+	operationCode              = 0b0111100000000000
+	authoritativeAnswer        = 0b0000010000000000
+	truncation                 = 0b0000001000000000
+	recursionDesired           = 0b0000000100000000
+	recursionAvailable         = 0b0000000010000000
+	responseCode               = 0b0000000000001111
 )
 
 type HeaderFlags struct {
@@ -91,12 +91,12 @@ func DecodeHeader(buf []byte) (m Header, err error) {
 
 func DecodeHeaderFlags(flags uint16) (mf HeaderFlags) {
 	mf.QueryResponse = (flags & queryResponse) != 0
-	mf.OperationCode = (flags & operationCode) >> 1
+	mf.OperationCode = (flags & operationCode) >> 11
 	mf.AuthoritativeAnswer = (flags & authoritativeAnswer) != 0
 	mf.Truncation = (flags & truncation) != 0
 	mf.RecursionDesired = (flags & recursionDesired) != 0
 	mf.RecursionAvailable = (flags & recursionAvailable) != 0
-	mf.ResponseCode = (flags & responseCode) >> 12
+	mf.ResponseCode = flags & responseCode
 	return
 }
 

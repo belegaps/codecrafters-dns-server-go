@@ -7,9 +7,6 @@ import (
 	"github.com/codecrafters-io/dns-server-starter-go/dns"
 )
 
-// Ensures gofmt doesn't remove the "net" import in stage 1 (feel free to remove this!)
-var _ = net.ListenUDP
-
 func main() {
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
@@ -52,6 +49,7 @@ func main() {
 				QueryResponse: true,
 			},
 		}
+		fmt.Printf("Sending: %s\n", header)
 
 		response, err := header.Encode()
 		if err != nil {

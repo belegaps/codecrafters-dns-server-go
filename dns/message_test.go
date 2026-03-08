@@ -3,6 +3,8 @@ package dns
 import (
 	"strings"
 	"testing"
+
+	"github.com/codecrafters-io/dns-server-starter-go/require"
 )
 
 func TestStringer(t *testing.T) {
@@ -53,4 +55,15 @@ func testStringerId(t *testing.T) {
 	if !strings.Contains(got, "#1234") {
 		t.Errorf("String() did not contain #1234")
 	}
+}
+
+func TestHeaderFlags(t *testing.T) {
+	hf := DecodeHeaderFlags(0b1010110110001010)
+	require.True(t, hf.QueryResponse)
+	require.Equal(t, uint16(5), hf.OperationCode)
+	require.True(t, hf.AuthoritativeAnswer)
+	require.False(t, hf.Truncation)
+	require.True(t, hf.RecursionDesired)
+	require.True(t, hf.RecursionAvailable)
+	require.Equal(t, uint16(10), hf.ResponseCode)
 }
