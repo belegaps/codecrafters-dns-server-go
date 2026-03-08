@@ -3,6 +3,8 @@ package dns
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,7 +12,7 @@ import (
 )
 
 func TestReadQuestion(t *testing.T) {
-	in := writeQuestion("example.com", A, IN)
+	in := mockEncodeQuestion("example.com", A, IN)
 
 	q, err := ReadQuestion(bytes.NewReader(in))
 	require.NoError(t, err)
@@ -21,7 +23,21 @@ func TestReadQuestion(t *testing.T) {
 	require.Equal(t, IN, q.Class)
 }
 
-func writeQuestion(name string, qtype Type, qclass Class) []byte {
+func TestWriteQuestion(t *testing.T) {
+	want := mockEncodeQuestion("example.com", A, IN)
+
+	q := Question{[]string{"example", "com"}, A, IN}
+
+	var buf bytes.Buffer
+	err := q.Write(&buf)
+	require.NoError(t, err)
+
+	if !slices.Equal(want, buf.Bytes()) {
+		t.Errorf("expected %v; got %v", want, buf.Bytes())
+	}
+}
+
+func mockEncodeQuestion(name string, qtype Type, qclass Class) []byte {
 	var buf bytes.Buffer
 	for _, label := range strings.Split(name, ".") {
 		lb := []byte(label)
@@ -32,4 +48,12 @@ func writeQuestion(name string, qtype Type, qclass Class) []byte {
 	_ = binary.Write(&buf, binary.BigEndian, qtype)
 	_ = binary.Write(&buf, binary.BigEndian, qclass)
 	return buf.Bytes()
+}
+
+func mockWriteQuestion(t *testing.T, q Question, out io.Writer) {
+	t.Helper()
+
+	domain := strings.Join(q.Labels, ".")
+	_, err := out.Write(mockEncodeQuestion(domain, q.Type, q.Class))
+	require.NoError(t, err)
 }

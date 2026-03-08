@@ -1,69 +1,86 @@
 package dns
 
 import (
-	"strings"
+	"bytes"
+	"io"
+	"reflect"
 	"testing"
 
 	"github.com/codecrafters-io/dns-server-starter-go/require"
 )
 
-func TestStringer(t *testing.T) {
-	tests := []struct {
-		name   string
-		runner func(t *testing.T)
-	}{
-		{"type", testStringerType},
-		{"id", testStringerId},
+func TestFailingRead(t *testing.T) {
+	var emptyBuffer bytes.Buffer
+
+	_, err := ReadMessage(&emptyBuffer)
+	require.Error(t, err)
+}
+
+func TestEmptyMessage(t *testing.T) {
+	var expectedId uint16 = 5432
+	var expectedFlags = HeaderFlags{
+		QueryResponse:       true,
+		OperationCode:       12,
+		AuthoritativeAnswer: true,
+		Truncation:          false,
+		RecursionDesired:    true,
+		RecursionAvailable:  false,
+		ResponseCode:        5,
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.runner(t)
-		})
+
+	var buf bytes.Buffer
+	mockWriteMessage(t, expectedId, expectedFlags, []Question{}, &buf)
+
+	m, err := ReadMessage(bytes.NewReader(buf.Bytes()))
+	require.NoError(t, err)
+
+	require.Equal(t, expectedId, m.Id)
+	require.Equal(t, expectedFlags, m.Flags)
+	require.Equal(t, uint16(0), m.QuestionCount)
+	require.Equal(t, uint16(0), m.AnswerRecordCount)
+	require.Equal(t, uint16(0), m.AuthorityRecordCount)
+	require.Equal(t, uint16(0), m.AdditionalRecordCount)
+}
+
+func TestReadingQuestions(t *testing.T) {
+	want := []Question{
+		{
+			Labels: []string{"example", "com"},
+			Type:   A,
+			Class:  IN,
+		},
+		{
+			Labels: []string{"cv", "example", "com"},
+			Type:   A,
+			Class:  IN,
+		},
+	}
+
+	var buf bytes.Buffer
+	mockWriteMessage(t, 1234, HeaderFlags{}, want, &buf)
+
+	m, err := ReadMessage(bytes.NewReader(buf.Bytes()))
+	require.NoError(t, err)
+
+	got := m.Questions
+
+	if !reflect.DeepEqual(want, got) {
+		t.Errorf("Expected %v, got %v", want, got)
 	}
 }
 
-func testStringerType(t *testing.T) {
-	tests := []struct {
-		name     string
-		response bool
-		prefix   string
-	}{
-		{"query", false, "Query"},
-		{"response", true, "Response"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			h := Header{
-				Flags: HeaderFlags{
-					QueryResponse: tt.response,
-				},
-			}
-
-			got := h.String()
-			if !strings.HasPrefix(got, tt.prefix) {
-				t.Errorf("String() expected prefix %q, got %q", tt.prefix, got)
-			}
-		})
-	}
-}
-
-func testStringerId(t *testing.T) {
+func mockWriteMessage(t *testing.T, id uint16, flags HeaderFlags, questions []Question, out io.Writer) {
 	h := Header{
-		Id: 1234,
+		Id:                    id,
+		Flags:                 flags,
+		QuestionCount:         uint16(len(questions)),
+		AnswerRecordCount:     0,
+		AuthorityRecordCount:  0,
+		AdditionalRecordCount: 0,
 	}
-	got := h.String()
-	if !strings.Contains(got, "#1234") {
-		t.Errorf("String() did not contain #1234")
-	}
-}
+	mockWriteHeader(t, h, out)
 
-func TestHeaderFlags(t *testing.T) {
-	hf := DecodeHeaderFlags(0b1010110110001010)
-	require.True(t, hf.QueryResponse)
-	require.Equal(t, uint16(5), hf.OperationCode)
-	require.True(t, hf.AuthoritativeAnswer)
-	require.False(t, hf.Truncation)
-	require.True(t, hf.RecursionDesired)
-	require.True(t, hf.RecursionAvailable)
-	require.Equal(t, uint16(10), hf.ResponseCode)
+	for _, q := range questions {
+		mockWriteQuestion(t, q, out)
+	}
 }

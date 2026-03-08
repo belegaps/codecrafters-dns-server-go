@@ -69,3 +69,23 @@ func ReadQuestion(r io.Reader) (q Question, err error) {
 	}
 	return
 }
+
+func (q *Question) Write(w io.Writer) (err error) {
+	for _, label := range q.Labels {
+		err = binary.Write(w, binary.BigEndian, byte(len(label)))
+		if err == nil {
+			_, err = w.Write([]byte(label))
+		}
+		if err != nil {
+			return
+		}
+	}
+	err = binary.Write(w, binary.BigEndian, byte(0))
+	if err == nil {
+		err = binary.Write(w, binary.BigEndian, q.Type)
+	}
+	if err == nil {
+		err = binary.Write(w, binary.BigEndian, q.Class)
+	}
+	return
+}

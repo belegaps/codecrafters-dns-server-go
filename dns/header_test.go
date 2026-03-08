@@ -1,8 +1,12 @@
 package dns
 
 import (
+	"encoding/binary"
+	"io"
 	"strings"
 	"testing"
+
+	"github.com/codecrafters-io/dns-server-starter-go/require"
 )
 
 func TestHeaderFlagsEncode(t *testing.T) {
@@ -102,5 +106,22 @@ func testStringerId(t *testing.T) {
 	got := h.String()
 	if !strings.Contains(got, "#1234") {
 		t.Errorf("String() did not contain #1234")
+	}
+}
+
+func mockWriteHeader(t *testing.T, h Header, out io.Writer) {
+	t.Helper()
+
+	header := []uint16{
+		h.Id,
+		h.Flags.Encode(),
+		h.QuestionCount,
+		h.AnswerRecordCount,
+		h.AuthorityRecordCount,
+		h.AdditionalRecordCount,
+	}
+
+	for _, v := range header {
+		require.NoError(t, binary.Write(out, binary.BigEndian, v))
 	}
 }
