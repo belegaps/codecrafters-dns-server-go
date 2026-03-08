@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"net"
+
+	"github.com/codecrafters-io/dns-server-starter-go/dns"
 )
 
 // Ensures gofmt doesn't remove the "net" import in stage 1 (feel free to remove this!)
@@ -36,11 +38,26 @@ func main() {
 			break
 		}
 
-		receivedData := string(buf[:size])
-		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
+		query, err := dns.DecodeHeader(buf[:size])
+		if err != nil {
+			fmt.Println("Error decoding message:", err)
+			break
+		}
+		fmt.Printf("Received: %s\n", query)
 
 		// Create an empty response
-		var response []byte
+		header := dns.Header{
+			Id: query.Id,
+			Flags: dns.HeaderFlags{
+				QueryResponse: true,
+			},
+		}
+
+		response, err := header.Encode()
+		if err != nil {
+			fmt.Println("Error encoding header:", err)
+			break
+		}
 
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
