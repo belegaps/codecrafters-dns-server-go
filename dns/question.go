@@ -26,6 +26,8 @@ const (
 	TXT
 )
 
+var _ = []Type{A, NS, MD, MF, CNAME, SOA, MB, MG, MR, NULL, WKS, PTR, HINFO, MINFO, MX, TXT}
+
 type Class uint16
 
 const (
@@ -34,6 +36,8 @@ const (
 	CH
 	HS
 )
+
+var _ = []Class{IN, CS, CH, HS}
 
 type Question struct {
 	Labels []string
