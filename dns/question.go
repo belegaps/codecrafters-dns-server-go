@@ -45,8 +45,8 @@ type Question struct {
 	Class  Class
 }
 
-func ReadQuestion(r io.Reader) (q Question, err error) {
-	q.Labels, err = ReadLabelSequence(r)
+func ReadQuestion(lc *LabelCache, r io.ReadSeeker) (q Question, err error) {
+	q.Labels, err = ReadLabelSequence(lc, r)
 	if err != nil {
 		return
 	}

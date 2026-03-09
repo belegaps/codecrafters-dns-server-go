@@ -14,7 +14,8 @@ import (
 func TestReadQuestion(t *testing.T) {
 	in := mockEncodeQuestion("example.com", A, IN)
 
-	q, err := ReadQuestion(bytes.NewReader(in))
+	lc := NewLabelCache()
+	q, err := ReadQuestion(lc, bytes.NewReader(in))
 	require.NoError(t, err)
 
 	require.Equal(t, "example", q.Labels[0])

@@ -11,7 +11,7 @@ type Message struct {
 	Answers   []ResourceRecord
 }
 
-func ReadMessage(buf io.Reader) (m *Message, err error) {
+func ReadMessage(buf io.ReadSeeker) (m *Message, err error) {
 	m = &Message{}
 
 	m.Header, err = ReadHeader(buf)
@@ -19,8 +19,9 @@ func ReadMessage(buf io.Reader) (m *Message, err error) {
 		return nil, err
 	}
 
+	lc := NewLabelCache()
 	for i := 0; i < int(m.Header.QuestionCount); i++ {
-		q, err := ReadQuestion(buf)
+		q, err := ReadQuestion(lc, buf)
 		if err != nil {
 			return nil, err
 		}

@@ -10,9 +10,7 @@ import (
 )
 
 func TestFailingRead(t *testing.T) {
-	var emptyBuffer bytes.Buffer
-
-	_, err := ReadMessage(&emptyBuffer)
+	_, err := ReadMessage(bytes.NewReader([]byte{}))
 	require.Error(t, err)
 }
 
