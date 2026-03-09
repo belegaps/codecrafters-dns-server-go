@@ -115,13 +115,13 @@ func resolve(query *dns.Message) (response *dns.Message, err error) {
 			return nil, err
 		}
 
-		_, err = conn.WriteToUDP(b, serverAddr)
+		_, err = conn.Write(b)
 		if err != nil {
 			return nil, err
 		}
 
 		b = make([]byte, 1024)
-		size, _, err := conn.ReadFromUDP(b)
+		size, err := conn.Read(b)
 		if err != nil {
 			return nil, err
 		}
