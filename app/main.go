@@ -2,15 +2,18 @@ package main
 
 import (
 	"bytes"
+	"flag"
 	"fmt"
 	"net"
 
 	"github.com/codecrafters-io/dns-server-starter-go/dns"
 )
 
+var resolver = flag.String("resolver", "127.0.0.1:53", "DNS resolver address")
+
 func main() {
-	// You can use print statements as follows for debugging, they'll be visible when running tests.
-	fmt.Println("Logs from your program will appear here!")
+	flag.Parse()
+	fmt.Printf("Resolver provided as %s\n", *resolver)
 
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
@@ -47,23 +50,10 @@ func main() {
 		// Respond to message
 		var response *dns.Message
 		if query.Flags.OperationCode == 0 {
-			answers, err := lookup(query.Questions)
+			response, err = resolve(query)
 			if err != nil {
-				fmt.Println("Error resolving answers:", err)
-			}
-
-			response = &dns.Message{
-				Header: dns.Header{Id: query.Id,
-					Flags: dns.HeaderFlags{
-						QueryResponse:    true,
-						OperationCode:    query.Flags.OperationCode,
-						RecursionDesired: query.Flags.RecursionDesired,
-						ResponseCode:     0,
-					},
-					QuestionCount: query.QuestionCount,
-				},
-				Questions: query.Questions,
-				Answers:   answers,
+				fmt.Println("Error resolving response:", err)
+				break
 			}
 			fmt.Printf("Sending: %s\n", response)
 		} else {
@@ -91,17 +81,69 @@ func main() {
 	}
 }
 
-func lookup(questions []dns.Question) (answers []dns.ResourceRecord, err error) {
-	for _, q := range questions {
-		rr := dns.ResourceRecord{
-			Name:       q.Labels,
-			Type:       q.Type,
-			Class:      q.Class,
-			TimeToLive: 3600,
-			RData:      []byte{216, 150, 1, 1},
+func resolve(query *dns.Message) (response *dns.Message, err error) {
+	serverAddr, err := net.ResolveUDPAddr("udp", *resolver)
+	if err != nil {
+		return nil, err
+	}
+
+	conn, err := net.DialUDP("udp", nil, serverAddr)
+	if err != nil {
+		return nil, err
+	}
+	defer func(conn *net.UDPConn) {
+		_ = conn.Close()
+	}(conn)
+
+	rrs := make([]dns.ResourceRecord, 0)
+	for _, q := range query.Questions {
+		m := &dns.Message{
+			Header: dns.Header{
+				Id: query.Id,
+				Flags: dns.HeaderFlags{
+					QueryResponse:    false,
+					OperationCode:    query.Flags.OperationCode,
+					RecursionDesired: query.Flags.RecursionDesired,
+				},
+				QuestionCount: 1,
+			},
+			Questions: []dns.Question{q},
 		}
 
-		answers = append(answers, rr)
+		b, err := m.Encode()
+		if err != nil {
+			return nil, err
+		}
+
+		_, err = conn.WriteToUDP(b, serverAddr)
+		if err != nil {
+			return nil, err
+		}
+
+		b = make([]byte, 1024)
+		size, _, err := conn.ReadFromUDP(b)
+		if err != nil {
+			return nil, err
+		}
+
+		r, err := dns.ReadMessage(bytes.NewReader(b[:size]))
+		if err != nil {
+			return nil, err
+		}
+
+		rrs = append(rrs, r.Answers...)
 	}
-	return answers, nil
+
+	return &dns.Message{
+		Header: dns.Header{
+			Id: query.Id,
+			Flags: dns.HeaderFlags{
+				QueryResponse:    true,
+				RecursionDesired: query.Flags.RecursionDesired,
+				ResponseCode:     0,
+			},
+		},
+		Questions: query.Questions,
+		Answers:   rrs,
+	}, nil
 }

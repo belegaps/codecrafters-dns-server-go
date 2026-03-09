@@ -29,6 +29,15 @@ func ReadMessage(buf io.ReadSeeker) (m *Message, err error) {
 		m.Questions = append(m.Questions, q)
 	}
 
+	for i := 0; i < int(m.Header.AnswerRecordCount); i++ {
+		rr, err := ReadResourceSection(lc, buf)
+		if err != nil {
+			return nil, err
+		}
+
+		m.Answers = append(m.Answers, *rr)
+	}
+
 	return m, err
 }
 
